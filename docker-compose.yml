@@ -1,0 +1,47 @@
+# API + Postgres (LangGraph checkpoints) + Phoenix (OpenTelemetry traces).
+#   docker compose up --build
+#   API      http://localhost:8000/docs
+#   Phoenix  http://localhost:6006
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: agent
+      POSTGRES_PASSWORD: agent
+      POSTGRES_DB: agent
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent"]
+      interval: 3s
+      retries: 20
+
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    environment:
+      # Local demo only: Phoenix 21+ requires an API key in Docker by default.
+      # For a shared deployment, drop this and give the API OTEL_EXPORTER_OTLP_HEADERS.
+      PHOENIX_ENABLE_AUTH: "false"
+    ports:
+      - "127.0.0.1:6006:6006"
+
+  api:
+    build: .
+    env_file: .env  # OPENROUTER_API_KEY
+    environment:
+      DATABASE_URL: postgresql://agent:agent@postgres:5432/agent
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://phoenix:6006
+      SUPPORTAGENT_MAX_COST: "1.0"
+    volumes:
+      - apidata:/data  # spending ledger survives restarts
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+
+volumes:
+  pgdata:
+  apidata:
