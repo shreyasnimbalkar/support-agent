@@ -1,0 +1,34 @@
+[project]
+name = "supportagent"
+version = "0.1.0"
+description = "LangGraph customer-support agent evaluated on tau2-bench"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "langgraph>=1.0",
+    "python-dotenv>=1.0",
+    "tau2",  # install from https://github.com/sierra-research/tau2-bench first
+]
+
+[project.optional-dependencies]
+service = [
+    "fastapi>=0.110",
+    "uvicorn>=0.30",
+    "langgraph-checkpoint-sqlite>=2.0",
+    "langgraph-checkpoint-postgres>=2.0",
+    "psycopg[binary,pool]>=3.2",
+    "opentelemetry-api>=1.30",
+    "opentelemetry-sdk>=1.30",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+]
+dev = ["pytest>=8", "httpx", "locust>=2.30"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/supportagent"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
